@@ -1,0 +1,34 @@
+name: Claude Issue-to-PR Agent
+
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  claude:
+    if: github.event.label.name == 'claude-agent'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Claude Code Action
+        uses: anthropics/claude-code-action@v1
+        with:
+          # 用 prompt 告诉 Claude 处理当前 issue
+          prompt: |
+            Read issue #${{ github.event.issue.number }} and implement the
+            requested change. Run relevant tests. Open a DRAFT pull request
+            linked to the issue. Do not merge.
+          label_trigger: "claude-agent"
+          claude_args: |
+            --max-turns 20
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
